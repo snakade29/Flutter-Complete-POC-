@@ -1,6 +1,6 @@
 # Theatre Booking App - Flutter (Multi-Platform)
 
-A Flutter application for theatre seat reservations with local storage. Runs on **Web, Android, macOS, Windows, and Linux**. This is a demo application designed for demonstration purposes.
+A Flutter application for theatre seat reservations with local storage. Runs on **Web, Android, iOS, macOS, Windows, and Linux**. This is a demo application designed for demonstration purposes.
 
 ## Features
 
@@ -15,25 +15,9 @@ A Flutter application for theatre seat reservations with local storage. Runs on 
 - **No Backend Required**: Everything runs client-side
 - **Modern UI**: Beautiful Material Design 3 interface
 
-## Getting Started
+---
 
-### Prerequisites
-
-**For Web:**
-- Chrome or any modern web browser
-
-**For Android:**
-- Android Studio with Android SDK
-- Android emulator or physical device
-
-**For Desktop:**
-- **macOS:** Xcode & CocoaPods
-  - Install CocoaPods via Homebrew: `brew install cocoapods` (Recommended)
-  - OR via Gem: `sudo gem install cocoapods`
-- **Windows:** Visual Studio 2022 with C++ desktop development workload
-- **Linux:** Clang, CMake, GTK development headers, Ninja build system
-
-### Installation
+## Installation & Setup
 
 1. Clone or navigate to this directory:
    ```bash
@@ -45,222 +29,183 @@ A Flutter application for theatre seat reservations with local storage. Runs on 
    flutter pub get
    ```
 
-3. Run the app:
-
-
-   **On Web:**
-   ```bash
-   flutter run -d chrome
-   ```
-
-   **On Android:**
-   ```bash
-   ./launch_android.sh
-   # OR
-   flutter run
-   ```
-
-   **On Desktop:**
-   ```bash
-   # macOS
-   flutter run -d macos
-
-   # Windows
-   flutter run -d windows
-
-   # Linux
-   flutter run -d linux
-   ```
-   
-   📚 **See [QUICK_START_ANDROID.md](QUICK_START_ANDROID.md) for detailed Android setup**
+---
 
 ## Project Structure
 
+### Main Project (`lib/`)
 ```
 lib/
-├── main.dart                 # App entry point
-├── models/
-│   ├── seat.dart            # Seat model with status
-│   └── user.dart            # User model
-├── providers/
-│   └── booking_provider.dart # State management
-├── screens/
-│   ├── home_screen.dart     # Main home screen
-│   ├── registration_screen.dart # User registration
-│   └── seat_selection_screen.dart # Seat booking interface
-├── services/
-│   └── storage_service.dart # JSON storage service
-└── widgets/
-    ├── seat_widget.dart     # Individual seat widget
-    ├── legend_widget.dart   # Seat status legend
-    └── user_info_card.dart  # User info display
+├── main.dart                 # Standard App Entry (All Platforms)
+├── models/                   # Data Models
+├── screens/                  # UI Screens
+└── widgets/                  # Reusable Widgets
+
+# Mobile / Desktop Automation Files
+├── main_test.dart            # Automation Entry Point (Start here for Android/iOS/Desktop)
+
+# Web Automation Files
+├── main_automation.dart      # Web Automation Entry Point (Start here for Chrome)
+└── automation/               # Web-specific Bridge Logic & Controller
 ```
 
-## Usage
+### Automation Scripts
 
-1. **Home Screen**: Start by viewing available options
-2. **Register/Login** (Optional): Create an account or login with existing credentials
-3. **Book Seats**: Select available seats from the visual map
-4. **Confirm Booking**: Complete your reservation (guests can enter name during booking)
+#### 1. Mobile & Desktop (`test_driver/`)
+Scripts for running tests on Android, iOS, macOS, Windows, and Linux.
+```
+test_driver/
+├── autopilot_test.js         # The Test Script (Node.js)
+├── debug_screen.js           # Helper to inspect widget tree
+└── utils.js                  # Helper functions
+```
 
-## Seat Status
-
-- 🟢 **Green**: Available for booking
-- 🔵 **Blue**: Currently selected
-- 🔴 **Red**: Already reserved
-- 🟠 **Orange**: Reserved for handicapped
-- ⚫ **Grey**: Blocked/Not available
-
-## Data Storage
-
-All data is stored locally using SharedPreferences (works on both web and Android):
-- Seat configurations and reservations
-- User registrations
-- Booking history
-
-## Platform Support
-
-This app runs on:
-- ✅ **Web** - Chrome, Firefox, Safari, Edge
-- ✅ **Android** - Phones, tablets, emulators
-- ✅ **Desktop** - macOS, Windows, Linux
-
-### General Documentation
-| File | Description |
-|------|-------------|
-| [README.md](./README.md) | Main project readme |
-| [QUICK_START.md](./QUICK_START.md) | Original quick start |
+#### 2. Web / Chrome (`web_automation/`)
+Dedicated Node.js project for controlling Chrome via Puppeteer.
+```
+web_automation/
+├── server.js                 # Bridge Server (Connects Puppeteer to Flutter)
+├── test_unified.js           # The Test Script (Likely similar to autopilot_test.js)
+└── package.json              # Dependencies
+```
 
 ---
 
-## 🤖 Autopilot Automation Testing
+## 🚀 Running the Application (Standard Mode)
 
-This project supports **black-box UI automation** using the [Autopilot](https://github.com/ajinasokan/autopilot) library. This allows you to write test scripts in any language (like JavaScript/Node.js) that drive the Flutter app externally.
+Check this section if you just want to run and use the app manually.
 
-### ⚠️ Platform Support
-- **Supported:** ✅ Android, ✅ Desktop (macOS, Windows, Linux)
-- **Not Supported:** ❌ Web
+| Platform | Command | Notes |
+| :--- | :--- | :--- |
+| **📱 Android** | `flutter run` | Requires Emulator or Device. |
+| **🍎 iOS** | `flutter run -d "iPhone 16 Pro"` | Use `flutter devices` to find name. |
+| **🖥️ Desktop** | `flutter run -d macos` | Runs natively on your Mac. |
+| **🌐 Web** | `flutter run -d chrome` | Opens in Chrome browser. |
 
-#### ❓ Why not Web?
-Autopilot relies on `dart:io` to create a local HTTP server (`HttpServer.bind`) inside the app to receive automation commands.
-- **Flutter Web** apps run in a browser sandbox and do not support `dart:io` (they use `dart:html` or `package:web`).
-- Browsers do not allow a web page to host a raw TCP/HTTP server that can be accessed externally in this way.
-- Therefore, the automation server cannot start on the Web platform.
+*Note: Replace `macos` with `windows` or `linux` if you are on those OSs.*
 
-### 1. Prerequisites
-- **Node.js** (for running the test script)
-- **Flutter SDK**
+---
 
-### 2. How to Run Tests
+## 🧪 Running Automated Tests
 
-#### Step 1: Launch the App in Test Mode
-You must run the app using the special `lib/main_test.dart` entry point. This wraps your app with the Autopilot server.
+Run these commands if you want to execute the **Autopilot Automation Scripts**.
 
-**For Desktop (macOS):**
-```bash
-flutter run -t lib/main_test.dart -d macos
-```
+### 1. Native Automation (Android, iOS, Desktop)
 
-**For Android:**
-1. Run the app:
-   ```bash
-   flutter run -t lib/main_test.dart
-   ```
-2. **Crucial:** Forward the port so your computer can talk to the emulator:
-   ```bash
-   adb forward tcp:8080 tcp:8080
-   ```
+**Architecture**: The Node.js script talks directly to an HTTP server running inside the Flutter app (Port 8080).
 
-#### Step 2: Run the Automation Script
-Open a new terminal window:
+**Step 1: Launch App in Test Mode**
+| Platform | Command | Special Setup |
+| :--- | :--- | :--- |
+| **Android** | `flutter run -t lib/main_test.dart` | Run `adb forward tcp:8080 tcp:8080` in a new terminal. |
+| **iOS** | `flutter run -d "iPhone 16 Pro" -t lib/main_test.dart` | Run `iproxy 8080 8080` (Physical Device only). |
+| **Desktop** | `flutter run -d macos -t lib/main_test.dart` | None required. |
+
+**Step 2: Run the Test Script**
+Open a **new terminal** window and run:
 ```bash
 cd test_driver
-npm install
+npm install # First time only
 node autopilot_test.js
 ```
 
-### 3. How It Works (Deep Dive) 🧠
+📚 **See [QUICK_START_IOS.md](QUICK_START_IOS.md) for detailed iOS setup**
+📚 **See [QUICK_START_ANDROID.md](QUICK_START_ANDROID.md) for detailed Android setup**
 
-Use this knowledge to write your own tests!
+---
 
-#### The Concept
-Autopilot works by running a small **HTTP Server** *inside* your Flutter app running in debug/profile mode. This server exposes your app's UI elements as a JSON API.
+### 2. Web Automation (Chrome)
 
-1.  **The Server (`lib/main_test.dart`):**
-    We wrap the app in an `Autopilot` widget:
+**Architecture**: The Node.js script talks to a "Bridge Server", which uses Puppeteer to control the Chrome browser.
+
+**Required Steps (Must run in order):**
+
+| Step | Scope | Command | Description |
+| :--- | :--- | :--- | :--- |
+| **1. Host App** | Terminal 1 | `flutter run -d chrome --web-port 5001 -t lib/main_automation.dart` | Runs Flutter App on Port 5001. |
+| **2. Bridge** | Terminal 2 | `cd web_automation && node server.js` | Starts Puppeteer Bridge on Port 8081. |
+| **3. Run Test** | Terminal 3 | `cd web_automation && node test_unified.js` | Runs the test client. |
+
+---
+
+## 📝 How to Write Autopilot Tests
+
+Writing tests because you don't need to believe in the Flutter widget tree. You only interact with what you see.
+
+### 1. The Concept
+Your test script is just a client sending JSON commands to the app.
+- **You send:** "Tap the button with text 'Login'"
+- **App replies:** "Done"
+
+### 2. Workflow
+Follow these steps to write a new test case:
+
+**Step 1: Inspect the Screen**
+Run your app in test mode (`lib/main_test.dart`) and use the debug script to see what Autopilot sees.
+```bash
+node test_driver/debug_screen.js
+```
+*Output Example:*
+```json
+{ "text": "Submit", "position": { "left": 100, "top": 500 } }
+```
+
+**Step 2: Write the Script**
+Create a new file (e.g., `test_driver/my_new_test.js`) and use the API helpers.
+
+```javascript
+const { tap, typeText, get } = require('./utils');
+
+async function myTest() {
+    // 1. Find text and tap
+    await tap({ text: 'Submit' });
+
+    // 2. Find text field by coordinates (from debug_screen.js) and type
+    await tap({ x: 100, y: 500 });
+    await typeText('Hello World');
+
+    // 3. Verify result
+    const texts = await get('/texts');
+    if (texts.find(t => t.text === 'Success')) {
+        console.log('Test Passed!');
+    }
+}
+myTest();
+```
+
+**Step 3: Run It**
+```bash
+node test_driver/my_new_test.js
+```
+
+---
+
+## 🛠️ Developer Tools
+
+### Running Flutter DevTools
+
+Flutter DevTools is a suite of performance and debugging tools for Dart and Flutter. It is bundled with the Flutter SDK.
+
+To start DevTools:
+```bash
+dart devtools
+```
+This will launch the DevTools server and open the interface in your default browser.
+
+---
+
+## 🧠 How It Works (Deep Dive)
+
+### Why Two Entry Points?
+-   **`main.dart`**: Your standard app entry point. purely for users.
+-   **`main_test.dart`**: This wraps your entire app in an `Autopilot` widget.
     ```dart
     runApp(Autopilot(child: MyApp()));
     ```
-    This starts a local server on port `8080`.
+    This widget starts a hidden HTTP server on `localhost:8080`. When it receives a request like `/tap?text=Login`, it searches the Flutter Element Tree, finds the widget, and performs a hit test simulation.
 
-2.  **The Client (`test_driver/autopilot_test.js`):**
-    Your test script sends HTTP requests to `http://localhost:8080` to perform actions.
-
-#### API Endpoints
--   **GET /texts**: Returns a list of all visible text widgets, including their position and size.
-    -   *Usage:* check if "Welcome" is visible.
--   **GET /editables**: Returns a list of all editable text fields (TextFields).
-    -   *Usage:* Find coordinates to tap on a text field.
--   **GET /tap?text=Register**: Finds a widget with text "Register" and taps its center.
--   **GET /tap?x=100&y=200**: Taps at specific screen coordinates.
--   **GET /type?text=Hello**: Types text into the *currently focused* input field.
--   **DELETE /keyboard**: Hides the software keyboard.
-
-#### Writing a Test (Step-by-Step)
-Here is the logic used in our `autopilot_test.js`:
-
-1.  **Navigate:**
-    We send `GET /tap?text=Register`. Autopilot finds the text "Register" in the widget tree, calculates its screen position, and simulates a tap event.
-
-2.  **Find Fields:**
-    We call `GET /editables`. Autopilot scans the tree for `EditableText` widgets and returns their coordinates.
-    *Why?* Tapping the label "Full Name" doesn't always focus the field. Tapping the field itself is more reliable.
-
-3.  **Input Data:**
-    -   **Tap:** `GET /tap?x=...&y=...` (using coordinates from step 2) to focus the field.
-    -   **Type:** `GET /type?text=John` to send key events.
-    -   **Hide Keyboard:** `DELETE /keyboard` to ensure the "Submit" button isn't covered.
-
-4.  **Verify:**
-    We check for success by asserting that we are back on the home screen (e.g., checking for specific home screen text).
-
-### 4. Debugging Tools (`debug_screen.js`) 🛠️
-
-We have included a helper script `test_driver/debug_screen.js` to make writing tests easier.
-
-**Why is it there?**
-When writing automation scripts, you often need to know:
-- The exact text string of a widget (to tap it).
-- The `x, y` coordinates of a text field (to focus/type in it).
-
-**How to use it:**
-1. Run the app in test mode.
-2. Run the debug script:
-   ```bash
-   node test_driver/debug_screen.js
-   ```
-
-**What it does:**
-It prints a JSON dump of the current screen's state, including:
-- All visible **Text** widgets.
-- All **Editable** fields with their screen positions.
-
-Use this output to find the correct selectors for your `autopilot_test.js` script!
-
-## Android Documentation
-
-For complete Android setup instructions:
-- 📱 **[QUICK_START_ANDROID.md](QUICK_START_ANDROID.md)** - Quick start guide with automated script
-- 📚 **[ANDROID_SETUP.md](ANDROID_SETUP.md)** - Complete setup guide from scratch with troubleshooting
-
-## Notes
-
-- This is a **demo application** and not intended for production use
-- Data is stored locally and will be cleared if app data is cleared
-- No backend server or database is required
-- Perfect for demonstrations and learning purposes
+---
 
 ## License
 
 This project is provided as-is for demonstration purposes.
-
