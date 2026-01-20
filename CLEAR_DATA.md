@@ -43,3 +43,51 @@ Then refresh the page.
 - Data persists until you clear it manually
 - Clearing browser cache/data will also remove app data
 
+
+---
+
+## 💻 macOS
+
+To clear data for the native macOS app, use the **defaults** command for preferences:
+
+```bash
+defaults delete com.example.theatreBookingApp
+```
+
+**If that doesn't work (Sandbox Data):**
+1. Open **Finder**.
+2. Go to `~/Library/Containers` (Press `Cmd + Shift + G` and paste the path).
+3. Find the folder `com.example.theatreBookingApp`.
+4. Drag it to the **Trash 🗑️**.
+
+
+---
+
+## 📱 Android
+
+Using ADB (Android Debug Bridge):
+
+```bash
+# Clear app data and cache
+adb shell pm clear com.example.theatreBookingApp
+```
+
+Or manually on device:
+1. Long press the App Icon
+2. Tap **App Info** (ℹ️)
+3. Storage & Cache -> **Clear Storage**
+
+---
+
+## 🍎 iOS
+
+For Simulator:
+
+```bash
+# Uninstall the app (clears all data)
+xcrun simctl uninstall booted com.example.theatreBookingApp
+```
+
+Or manually:
+1. Long press the App Icon on Home Screen
+2. Tap **Remove App** -> **Delete App**
