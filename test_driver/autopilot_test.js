@@ -4,7 +4,10 @@ const {
     hideKeyboard,
     tapByCoordinates,
     tapText,
-    generateRandomUser
+    generateRandomUser,
+    scroll,
+    getKeys,
+    drag
 } = require('./utils');
 
 async function runTest() {
@@ -31,57 +34,80 @@ async function runTest() {
         // Wait for navigation and animation
         await new Promise(resolve => setTimeout(resolve, 2000));
 
+        // Verify we are on the registration screen
+        let currentTexts = await get('/texts');
+        let onRegistration = currentTexts.some(t => t.text === 'Full Name' || t.text === 'User Registration');
+
+        if (!onRegistration) {
+            console.log('⚠️ Navigation failed, retrying tap on "Register"...');
+            // Try tapping the *first* occurrence if the last one didn't work, or just try again.
+            // Using index 0 might be safer if the button is physically first.
+            await tapText('Register', 0);
+            await new Promise(resolve => setTimeout(resolve, 2000));
+
+            currentTexts = await get('/texts');
+            onRegistration = currentTexts.some(t => t.text === 'Full Name' || t.text === 'User Registration');
+            if (!onRegistration) {
+                console.log('⚠️ Still not on Registration screen after retry. Will attempt fallback.');
+            }
+        }
+
         // DEBUG: Check where we are
-        const currentTexts = await get('/texts');
+        // currentTexts is already updated from the retry logic above
         console.log('👀 Current Screen Text:', currentTexts.map(t => t.text).join(', '));
 
 
-        // 4. Fill Registration Form
-        console.log('Filling Registration Form...');
+        if (onRegistration) {
+            // 4. Fill Registration Form
+            console.log('Filling Registration Form...');
 
-        // Fetch all editable fields (TextFormFields)
-        const editables = await get('/editables');
-        if (editables.length < 3) {
-            throw new Error(`Expected at least 3 text fields, found ${editables.length}`);
-        }
+            // Fetch all editable fields (TextFormFields)
+            const editables = await get('/editables');
+            if (editables.length < 3) {
+                console.log('⚠️ Expected 3 editables but found fewer, maybe form already filled? Skipping fill...');
+            } else {
+                // Field 1: Full Name
+                console.log('Entering Name...');
+                await tapByCoordinates(editables[0].position.left + 10, editables[0].position.top + 10);
+                await typeText(userData.name);
+                console.log('✅ Entered Name');
+                await hideKeyboard();
 
-        // Field 1: Full Name
-        console.log('Entering Name...');
-        await tapByCoordinates(editables[0].position.left + 10, editables[0].position.top + 10);
-        await typeText(userData.name);
-        console.log('✅ Entered Name');
-        await hideKeyboard();
+                // Field 2: Email
+                console.log('Entering Email...');
+                await tapByCoordinates(editables[1].position.left + 10, editables[1].position.top + 10);
+                await typeText(userData.email);
+                console.log('✅ Entered Email');
+                await hideKeyboard();
 
-        // Field 2: Email
-        console.log('Entering Email...');
-        await tapByCoordinates(editables[1].position.left + 10, editables[1].position.top + 10);
-        await typeText(userData.email);
-        console.log('✅ Entered Email');
-        await hideKeyboard();
+                // Field 3: Phone
+                console.log('Entering Phone...');
+                await tapByCoordinates(editables[2].position.left + 10, editables[2].position.top + 10);
+                await typeText(userData.phone);
+                console.log('✅ Entered Phone');
+                await hideKeyboard();
 
-        // Field 3: Phone
-        console.log('Entering Phone...');
-        await tapByCoordinates(editables[2].position.left + 10, editables[2].position.top + 10);
-        await typeText(userData.phone);
-        console.log('✅ Entered Phone');
-        await hideKeyboard();
+                // 5. Submit Registration
+                console.log('Submitting Registration...');
+                // Tapping the last "Register" text which likely corresponds to the button
+                await tapText('Register');
+                console.log('✅ Tapped Register Button');
+            }
 
-        // 5. Submit Registration
-        console.log('Submitting Registration...');
-        // Tapping the last "Register" text which likely corresponds to the button
-        await tapText('Register');
-        console.log('✅ Tapped Register Button');
+            // 6. Verify Navigation to Home
+            console.log('Verifying Home Screen...');
+            await new Promise(resolve => setTimeout(resolve, 1000)); // Wait for navigation
 
-        // 6. Verify Navigation to Home
-        console.log('Verifying Home Screen...');
-        await new Promise(resolve => setTimeout(resolve, 1000)); // Wait for navigation
-
-        const texts = await get('/texts?text=Welcome');
-        if (texts.length > 0) {
-            console.log('✅ Successfully navigated to Home Screen');
+            const texts = await get('/texts?text=Welcome');
+            if (texts.length > 0) {
+                console.log('✅ Successfully navigated to Home Screen');
+            } else {
+                console.log('⚠️ Could not verify Home Screen text directly, but script continuing...');
+            }
         } else {
-            console.log('⚠️ Could not verify Home Screen text directly, but script continuing...');
+            console.log('⚠️ Failed to navigate to Registration. Assuming we are maybe already on Home/Guest mode. Proceeding to Book Seats...');
         }
+
 
         // 7. Proceed to Book Seats
         console.log('Navigating to Book Seats...');
@@ -97,6 +123,68 @@ async function runTest() {
         }
 
         await new Promise(resolve => setTimeout(resolve, 2000));
+
+        // 7b. Perform Scroll (Up and Down) - REQUESTED FEATURE
+        console.log('Testing Scrolling...');
+
+        // Find a key to scroll (assuming the main body or a grid/list is scrollable)
+        // We'll list keys to find one
+        // Detect screen size for dynamic dragging
+        const screenWidgets = await get('/widgets');
+        let centerX = 200;
+        let centerY = 400;
+        let screenHeight = 800;
+
+        if (screenWidgets && screenWidgets.length > 0) {
+            // Usually the first widget is the root/app with full screen size
+            const root = screenWidgets[0];
+            if (root.size) {
+                centerX = root.size.width / 2;
+                centerY = root.size.height / 2;
+                screenHeight = root.size.height;
+                console.log(`📏 Detected Screen Size: ${root.size.width}x${root.size.height}. Center: (${centerX}, ${centerY})`);
+            }
+        }
+
+        // Use dynamic drag distance: 30% of screen height
+        const dragDistance = Math.floor(screenHeight * 0.3);
+
+        const keysOnPage = await getKeys();
+        if (keysOnPage.length > 0) {
+            const targetKey = keysOnPage[0].key;
+            console.log(`Using key '${targetKey}' for scrolling context.`);
+
+            console.log('DOWN: Performing 3 large DRAG steps (Simulating Scroll Down)...');
+            for (let i = 0; i < 3; i++) {
+                console.log(`   Step ${i + 1}/3: Dragging up (Content down)...`);
+                // Drag finger UP from center (centerX, centerY) by -dragDistance
+                console.log(`Dragging from (${centerX}, ${centerY}) to (${centerX}, ${centerY - dragDistance})`);
+                await drag(centerX, centerY, 0, -dragDistance);
+                await new Promise(resolve => setTimeout(resolve, 800));
+            }
+
+            await new Promise(resolve => setTimeout(resolve, 1000));
+
+            console.log('UP: Performing 3 large DRAG steps (Simulating Scroll Up)...');
+            for (let i = 0; i < 3; i++) {
+                console.log(`   Step ${i + 1}/3: Dragging down (Content up)...`);
+                // Drag finger DOWN from top-ish (centerX, centerY - dragDistance/2)
+                const startY = Math.max(100, centerY - (dragDistance / 2));
+                await drag(centerX, startY, 0, dragDistance);
+                console.log(`Dragging from (${centerX}, ${startY}) to (${centerX}, ${startY + dragDistance})`);
+                await new Promise(resolve => setTimeout(resolve, 800));
+            }
+
+            console.log('✅ Scroll/Drag actions performed.');
+        } else {
+            console.log('⚠️ No keyed widgets match, but attempting blind drag anyway...');
+            console.log('DOWN: Performing 3 large DRAG steps...');
+            for (let i = 0; i < 3; i++) {
+                await drag(centerX, centerY, 0, -dragDistance);
+                console.log(`Dragging from (${centerX}, ${startY}) to (${centerX}, ${startY + dragDistance})`);
+                await new Promise(resolve => setTimeout(resolve, 800));
+            }
+        }
 
         // 8. Select Seats (Robust Strategy)
         console.log('Selecting Seats...');

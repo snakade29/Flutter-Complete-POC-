@@ -3,7 +3,7 @@ const axios = require('axios');
 const BASE_URL = 'http://localhost:8080';
 
 // ==========================================
-// API HELPERS
+// 1. HTTP HELPERS
 // ==========================================
 
 async function get(path) {
@@ -16,30 +16,75 @@ async function get(path) {
     }
 }
 
+async function post(path, data) {
+    try {
+        const response = await axios.post(`${BASE_URL}${path}`, data);
+        return response.data;
+    } catch (error) {
+        console.error(`Error requesting ${path}:`, error.message);
+        throw error;
+    }
+}
+
+async function del(path) {
+    try {
+        const response = await axios.delete(`${BASE_URL}${path}`);
+        return response.data;
+    } catch (error) {
+        console.error(`Error requesting ${path}:`, error.message);
+        throw error;
+    }
+}
+
+// ==========================================
+// 2. INSPECTION HELPERS
+// ==========================================
+
+async function getWidgets(parent) {
+    const query = parent ? `?parent=${parent}` : '';
+    return await get(`/widgets${query}`);
+}
+
+async function getKeys(parent) {
+    const query = parent ? `?parent=${parent}` : '';
+    return await get(`/keys${query}`);
+}
+
+async function getTexts(params = {}) {
+    const query = new URLSearchParams(params).toString();
+    return await get(`/texts?${query}`);
+}
+
+async function getEditables(parent) {
+    const query = parent ? `?parent=${parent}` : '';
+    return await get(`/editables${query}`);
+}
+
+async function getScreenshot() {
+    return await get(`/screenshot`);
+}
+
+// ==========================================
+// 3. INTERACTION HELPERS
+// ==========================================
+
 async function tap(params) {
     const query = new URLSearchParams(params).toString();
     await get(`/tap?${query}`);
-    // Wait for animation/interaction
     await new Promise(resolve => setTimeout(resolve, 500));
-}
-
-async function typeText(text) {
-    await get(`/type?text=${encodeURIComponent(text)}`);
-    // Wait for typing
-    await new Promise(resolve => setTimeout(resolve, 500));
-}
-
-async function hideKeyboard() {
-    await axios.delete(`${BASE_URL}/keyboard`);
-    await new Promise(resolve => setTimeout(resolve, 300));
 }
 
 async function tapByCoordinates(x, y) {
     await tap({ x, y });
 }
 
+async function tapKey(key, parent) {
+    const params = { key };
+    if (parent) params.parent = parent;
+    await tap(params);
+}
+
 async function tapText(text, index = -1) {
-    // index -1 means last occurrence (common for buttons at bottom)
     const texts = await get(`/texts?text=${encodeURIComponent(text)}`);
     if (!texts || texts.length === 0) {
         throw new Error(`Text '${text}' not found`);
@@ -56,15 +101,70 @@ async function tapText(text, index = -1) {
 
     console.log(`Tapping '${text}' at (${target.position.left}, ${target.position.top})`);
 
-    // Tap the center of the element for better reliability
     const centerX = target.position.left + (target.size.width / 2);
     const centerY = target.position.top + (target.size.height / 2);
 
     await tapByCoordinates(centerX, centerY);
 }
 
+async function hold(x, y) {
+    await get(`/hold?x=${x}&y=${y}`);
+    await new Promise(resolve => setTimeout(resolve, 1000));
+}
+
+async function drag(x, y, dx, dy) {
+    await get(`/drag?x=${x}&y=${y}&dx=${dx}&dy=${dy}`);
+    await new Promise(resolve => setTimeout(resolve, 1000));
+}
+
+async function scroll(key, dx, dy, parent) {
+    const params = { key, dx, dy };
+    if (parent) params.parent = parent;
+    const query = new URLSearchParams(params).toString();
+    await get(`/scroll?${query}`);
+    await new Promise(resolve => setTimeout(resolve, 500));
+}
+
+async function scrollInto(scrollableKey, key, dx, dy, delay = 500, timeout = 5000, parent) {
+    const params = {
+        'scrollable-key': scrollableKey,
+        key,
+        dx,
+        dy,
+        delay,
+        timeout
+    };
+    if (parent) params.parent = parent;
+    const query = new URLSearchParams(params).toString();
+    await get(`/scroll-into?${query}`);
+}
+
 // ==========================================
-// DATA GENERATION
+// 4. KEYBOARD HELPERS
+// ==========================================
+
+async function typeText(text) {
+    await get(`/type?text=${encodeURIComponent(text)}`);
+    await new Promise(resolve => setTimeout(resolve, 500));
+}
+
+async function showKeyboard() {
+    await get('/keyboard');
+    await new Promise(resolve => setTimeout(resolve, 500));
+}
+
+async function hideKeyboard() {
+    await axios.delete(`${BASE_URL}/keyboard`);
+    await new Promise(resolve => setTimeout(resolve, 300));
+}
+
+async function submitKeyboardAction(type) {
+    await post(`/keyboard?type=${type}`);
+    await new Promise(resolve => setTimeout(resolve, 500));
+}
+
+// ==========================================
+// 5. DATA GENERATION
 // ==========================================
 
 function generateRandomUser() {
@@ -72,17 +172,44 @@ function generateRandomUser() {
     return {
         name: `User${timestamp}`,
         email: `user${timestamp}@example.com`,
-        phone: `${Math.floor(1000000000 + Math.random() * 9000000000)}` // 10 digits
+        phone: `${Math.floor(1000000000 + Math.random() * 9000000000)}`
     };
 }
 
+// ==========================================
+// EXPORTS
+// ==========================================
+
 module.exports = {
+    // Basics
+    BASE_URL,
     get,
+    post,
+    del,
+
+    // Inspection
+    getWidgets,
+    getKeys,
+    getTexts,
+    getEditables,
+    getScreenshot,
+
+    // Interaction
     tap,
-    typeText,
-    hideKeyboard,
     tapByCoordinates,
+    tapKey,
     tapText,
-    generateRandomUser,
-    BASE_URL
+    hold,
+    drag,
+    scroll,
+    scrollInto,
+
+    // Keyboard
+    typeText,
+    showKeyboard,
+    hideKeyboard,
+    submitKeyboardAction,
+
+    // Data
+    generateRandomUser
 };

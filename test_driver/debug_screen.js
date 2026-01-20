@@ -1,26 +1,19 @@
-const axios = require('axios');
-const expect = require('expect');
-
-const BASE_URL = 'http://localhost:8080';
+const {
+    getWidgets,
+    getKeys,
+    getTexts
+} = require('./utils');
 
 async function debugScreen() {
-    try {
-        console.log('Navigating to Register...');
-        // We know 'Register' works to get to the screen
-        await axios.get(`${BASE_URL}/tap?text=Register`);
-        await new Promise(resolve => setTimeout(resolve, 2000)); // Wait for nav
+    console.log('--- Screen Debug Dump ---');
 
-        console.log('Fetching screen texts...');
-        const response = await axios.get(`${BASE_URL}/texts`);
-        console.log(JSON.stringify(response.data.map(t => t.text), null, 2));
+    console.log('\ntexts:');
+    const texts = await getTexts();
+    texts.forEach(t => console.log(`"${t.text}" at (${t.position.left}, ${t.position.top}) Size:${t.size.width}x${t.size.height}`));
 
-        console.log('Fetching editables...');
-        const editables = await axios.get(`${BASE_URL}/editables`);
-        console.log(JSON.stringify(editables.data, null, 2));
-
-    } catch (error) {
-        console.error(error);
-    }
+    console.log('\nkeys:');
+    const keys = await getKeys();
+    keys.forEach(k => console.log(`Key: ${k.key}`)); // Assuming keys structure has 'key' property
 }
 
 debugScreen();
