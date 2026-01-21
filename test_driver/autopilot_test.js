@@ -6,6 +6,8 @@ const {
     tapText,
     generateRandomUser,
     scroll,
+    getScreenshot,
+    saveScreenshot,
     getKeys,
     drag
 } = require('./utils');
@@ -241,6 +243,9 @@ async function runTest() {
             console.log(debugTexts.map(t => t.text).join(', '));
             throw e;
         }
+
+        // Test: getScreenshot
+        await saveScreenshot('autopilot_screenshot.png');
 
         await new Promise(resolve => setTimeout(resolve, 2000));
 

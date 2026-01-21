@@ -1,8 +1,32 @@
 const axios = require('axios');
+const fs = require('fs');
+const path = require('path');
 
 const BASE_URL = 'http://localhost:8080';
 
-// ==========================================
+
+
+async function saveScreenshot(fileName = 'screenshot.png') {
+    console.log('Taking screenshot...');
+    const screenshot = await getScreenshot();
+    console.log(`✅ Screenshot taken (Size: ${screenshot ? screenshot.length : 0} bytes)`);
+
+    if (screenshot) {
+        console.log('Current CWD:', process.cwd());
+        const filePath = path.resolve(fileName);
+        fs.writeFileSync(filePath, screenshot);
+        console.log(`📸 Screenshot saved to: ${filePath}`);
+        if (fs.existsSync(filePath)) {
+            console.log(`✅ File verified on disk: ${filePath} (${fs.statSync(filePath).size} bytes)`);
+        } else {
+            console.error(`❌ File NOT found after writing: ${filePath}`);
+        }
+        return filePath;
+    }
+}
+
+
+
 // 1. HTTP HELPERS
 // ==========================================
 
@@ -61,7 +85,13 @@ async function getEditables(parent) {
 }
 
 async function getScreenshot() {
-    return await get(`/screenshot`);
+    try {
+        const response = await axios.get(`${BASE_URL}/screenshot`, { responseType: 'arraybuffer' });
+        return response.data;
+    } catch (error) {
+        console.error(`Error requesting /screenshot:`, error.message);
+        throw error;
+    }
 }
 
 // ==========================================
@@ -193,6 +223,7 @@ module.exports = {
     getTexts,
     getEditables,
     getScreenshot,
+    saveScreenshot,
 
     // Interaction
     tap,
