@@ -19,6 +19,9 @@ A Flutter application for theatre seat reservations with local storage. Runs on 
 
 ## Installation & Setup
 
+**setup Guide for macOS Users:** [Read SETUP_GUIDE_MACOS.md](SETUP_GUIDE_MACOS.md)
+
+
 1. Clone or navigate to this directory:
    ```bash
    cd "D:\Booking App-Flutter"
@@ -122,9 +125,10 @@ node autopilot_test.js
 
 | Step | Scope | Command | Description |
 | :--- | :--- | :--- | :--- |
+| **0. Setup** | Terminal 2 | `cd web_automation && npm install && npx puppeteer browsers install chrome` | Installs dependencies & Chrome for Puppeteer. (Run once) |
 | **1. Host App** | Terminal 1 | `flutter run -d chrome --web-port 5001 -t lib/main_automation.dart` | Runs Flutter App on Port 5001. |
 | **2. Bridge** | Terminal 2 | `cd web_automation && node server.js` | Starts Puppeteer Bridge on Port 8081. |
-| **3. Run Test** | Terminal 3 | `cd web_automation && node test_unified.js` | Runs the test client. |
+| **3. Run Test** | Terminal 3 | ` cd web_automation&& node test_unified.js` | Runs the test client. |
 
 ---
 
