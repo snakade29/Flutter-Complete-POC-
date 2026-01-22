@@ -1,6 +1,7 @@
 const axios = require('axios');
 const fs = require('fs');
 const path = require('path');
+const { exec } = require('child_process');
 
 const BASE_URL = 'http://localhost:8080';
 
@@ -206,6 +207,26 @@ function generateRandomUser() {
     };
 }
 
+
+// ==========================================
+// 6. SYSTEM Helpers
+// ==========================================
+
+async function closeApp() {
+    console.log('🛑 Terminating App...');
+    return new Promise((resolve) => {
+        exec('pkill -f theatre_booking_app', (error, stdout, stderr) => {
+            if (error) {
+                // It might be okay if process not found (exit code 1)
+                console.log('ℹ️ Clean exit or app already closed.');
+            } else {
+                console.log('✅ App terminated successfully.');
+            }
+            resolve();
+        });
+    });
+}
+
 // ==========================================
 // EXPORTS
 // ==========================================
@@ -242,5 +263,9 @@ module.exports = {
     submitKeyboardAction,
 
     // Data
-    generateRandomUser
+    // Data
+    generateRandomUser,
+
+    // System
+    closeApp
 };

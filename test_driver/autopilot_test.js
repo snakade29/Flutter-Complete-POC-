@@ -9,7 +9,8 @@ const {
     getScreenshot,
     saveScreenshot,
     getKeys,
-    drag
+    drag,
+    closeApp
 } = require('./utils');
 
 async function runTest() {
@@ -243,6 +244,20 @@ async function runTest() {
             console.log(debugTexts.map(t => t.text).join(', '));
             throw e;
         }
+        await new Promise(resolve => setTimeout(resolve, 1000));
+
+
+        try {
+            await tapText('OK');
+            console.log('✅ Tapped OK');
+        } catch (error) {
+            console.log('❌ "OK" button not found. Dumping texts for debug:');
+            const debugTexts = await get('/texts');
+            console.log(debugTexts.map(t => t.text).join(', '));
+            throw error;
+        }
+
+
 
         // Test: getScreenshot
         await saveScreenshot('autopilot_screenshot.png');
@@ -253,7 +268,9 @@ async function runTest() {
 
     } catch (error) {
         console.error('❌ Test Failed:', error);
-        process.exit(1);
+        process.exitCode = 1;
+    } finally {
+        await closeApp();
     }
 }
 
